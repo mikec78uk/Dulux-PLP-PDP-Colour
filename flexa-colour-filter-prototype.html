@@ -1,0 +1,624 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flexa Colour Filter Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&family=Outfit:wght@500;600;700&display=swap">
+<style>
+/* Layout: prototype bar on top, Flexa-style site below (PLP = heading + selected-colour card, filter rail + 4-col grid; PDP = image / summary split), notes drawer bottom-right */
+:root{
+  --ink:#1c1c1c; --ink-2:#555a60; --line:#e3e3e3; --tile:#f2f2f0; --bg:#ffffff; --sand:#f4efe3;
+  --brand:#1d3f94; --focus:#2463eb;
+  --proto:#20232b; --proto-ink:#f3f4f6; --proto-mute:#a3a8b3;
+  --note:#ffe27a; --note-ink:#3b3000; --pin:#ff5a36;
+  --font-display:"Outfit","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --font-body:"Open Sans","Segoe UI",system-ui,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;overflow-x:hidden}
+body{background:var(--bg);color:var(--ink);font:14px/1.5 var(--font-body)}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+h1,h2,h3{font-family:var(--font-display);font-weight:600;margin:0;text-wrap:balance}
+.wrap{max-width:1320px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+/* ---------- prototype bar ---------- */
+.proto{background:var(--proto);color:var(--proto-ink);font-size:13px;position:sticky;top:0;z-index:40}
+.proto .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding-block:10px}
+.proto strong{font-family:var(--font-display);font-weight:600;letter-spacing:.02em}
+.proto .tag{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--proto-mute)}
+.seg{display:inline-flex;border:1px solid #444a57;border-radius:999px;padding:2px}
+.seg button{padding:4px 12px;border-radius:999px;color:var(--proto-mute)}
+.seg button[aria-pressed="true"]{background:var(--proto-ink);color:var(--proto)}
+.seg button.bad[aria-pressed="true"]{background:#f6b8a8;color:#4a1206}
+.inspector{display:flex;flex-wrap:wrap;gap:6px 14px;margin-left:auto;align-items:center;color:var(--proto-mute)}
+.inspector b{color:var(--proto-ink);font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.inspector .dot{width:12px;height:12px;border-radius:50%;border:1px solid rgba(255,255,255,.35);display:inline-block}
+.pbtn{border:1px solid #444a57;border-radius:6px;padding:4px 10px;color:var(--proto-ink)}
+.pbtn:hover{background:#2c3039}
+
+/* ---------- site header ---------- */
+.topstrip{background:#f4f4f4;font-size:11px;text-align:right}
+.topstrip .wrap{padding-block:6px;color:var(--brand);font-weight:700}
+.site-h{border-bottom:1px solid var(--line);background:#fff}
+.site-h .wrap{display:flex;align-items:center;gap:28px;padding-block:14px}
+.logo{font-family:var(--font-display);font-weight:700;font-size:30px;color:var(--brand);letter-spacing:-.02em;display:flex;align-items:center;gap:2px;cursor:pointer}
+.logo i{display:inline-block;width:14px;height:14px;border-radius:50% 50% 50% 0;background:conic-gradient(#e2412d,#f6b81c,#2aa35a,#2b6fd6,#8b3fb8,#e2412d);transform:translateY(-8px)}
+.nav{display:flex;gap:22px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.nav span{white-space:nowrap}
+.icons{margin-left:auto;display:flex;gap:18px;align-items:center}
+.icons svg{width:20px;height:20px;stroke:var(--ink);fill:none;stroke-width:1.7}
+.bag{position:relative}
+.bag em{position:absolute;top:-6px;right:-8px;background:var(--brand);color:#fff;font-style:normal;font-size:10px;font-weight:700;border-radius:999px;min-width:16px;height:16px;display:grid;place-items:center;padding:0 4px}
+@media (max-width:980px){.nav{display:none}}
+
+/* ---------- shared bits ---------- */
+.back{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding-block:18px;cursor:pointer}
+.back:hover{text-decoration:underline}
+.link{text-decoration:underline;text-underline-offset:4px;font-weight:700;font-size:14px}
+.sw{display:inline-block;border-radius:50%;border:1px solid rgba(0,0,0,.12);flex:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:6px;font-weight:600;padding:12px 18px}
+.btn-dark{background:var(--ink);color:#fff}
+.btn-dark:hover{background:#000}
+.btn-outline{border:1px solid var(--ink);background:#fff}
+.btn-outline:hover{background:#f6f6f6}
+.btn.sm{padding:8px 12px;font-size:13px}
+.rel{position:relative}
+.muted{color:var(--ink-2);font-size:12px;margin:0}
+
+/* ---------- PLP ---------- */
+.plp-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 48px;align-items:start;padding-bottom:28px}
+@media (max-width:900px){.plp-head{grid-template-columns:minmax(0,1fr)}}
+.plp-head h1{font-size:40px;line-height:1.1;margin-top:18px}
+.plp-head .lede{color:var(--ink-2);margin:12px 0 0;font-size:15px}
+
+/* selected colour card: builds on the live site's card (colour fill, name, heart, "Change colour") */
+.ccard{--cc:var(--sand);--cc-ink:var(--ink);background:var(--cc);color:var(--cc-ink);border-radius:4px 44px 4px 44px;padding:22px 26px 22px;display:grid;gap:4px;min-height:190px;align-content:start;transition:background .3s}
+.ccard .heart{position:absolute;top:20px;right:22px;width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.6}
+.ccard small{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;opacity:.75}
+.ccard h2{font-family:var(--font-body);font-weight:600;font-size:24px;padding-right:40px}
+.ccard p{margin:0;font-size:13px;opacity:.85}
+.ccard .acts{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;margin-top:auto;padding-top:22px}
+.ccard .link{color:inherit}
+.ccard .rm{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.9);color:var(--ink);border-radius:999px;padding:7px 14px 7px 10px;font-weight:700;font-size:13px;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.ccard .rm span{width:20px;height:20px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:11px}
+.ccard .rm:hover{background:#fff}
+.plp-choose-wrap{align-self:end}
+.plp-choose{padding:28px 20px}
+.plp-choose .sub{font-weight:400;font-size:12px;color:var(--ink-2)}
+
+.plp{display:grid;grid-template-columns:270px minmax(0,1fr);gap:48px;padding-bottom:64px}
+@media (max-width:900px){.plp{grid-template-columns:minmax(0,1fr);gap:24px}}
+.filters-head{display:flex;justify-content:space-between;align-items:center;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.filters-head h2{font-size:15px}
+.filters-head .link{font-size:13px}
+.acc{border-bottom:1px solid var(--line)}
+.acc-h{width:100%;display:flex;align-items:center;gap:8px;padding:14px 2px;font-size:13px;text-align:left}
+.acc-h .chev{margin-left:auto;transition:transform .2s}
+.acc.open .acc-h .chev{transform:rotate(180deg)}
+.acc-b{display:none;padding:2px 2px 18px}
+.acc.open .acc-b{display:block}
+
+.activebar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:36px}
+.chip{display:inline-flex;align-items:center;gap:8px;background:#efefef;border-radius:4px;padding:5px 6px 5px 10px;font-size:13px;font-weight:700}
+.chip button{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:14px;line-height:1}
+.chip button:hover{background:#dcdcdc}
+.chip.colour{background:#fff;border:1.5px solid var(--ink)}
+.chip.nox{padding-right:10px}
+.activebar .link{font-size:13px}
+.activebar .total{margin-left:auto;color:var(--ink-2);font-size:14px}
+
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px 20px;margin-top:24px}
+@media (max-width:1180px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:640px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 12px}}
+.card{display:grid;gap:8px;cursor:pointer;text-align:left;align-content:start}
+.card .img{background:var(--tile);aspect-ratio:1/1.05;position:relative;display:grid;place-items:center;border-radius:2px;overflow:hidden}
+.card .img svg.tin{width:62%;height:auto}
+.card .badge{position:absolute;top:10px;left:10px;background:#e7ecf7;color:var(--brand);font-size:10px;font-weight:700;padding:3px 7px;border-radius:3px}
+.card .heart{position:absolute;top:10px;right:10px;width:20px;height:20px;stroke:var(--ink);fill:none;stroke-width:1.6}
+.card .inclr{position:absolute;left:10px;bottom:10px;display:flex;align-items:center;gap:6px;background:#fff;border-radius:999px;padding:3px 9px 3px 4px;font-size:11px;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.card h3{font-size:14px;font-family:var(--font-body);font-weight:700;line-height:1.3}
+.card ul{margin:0;padding:0;list-style:none;font-size:12px;color:var(--ink-2);display:grid;gap:2px}
+.card li::before{content:"✓";margin-right:6px;color:var(--ink)}
+.card .price{font-size:12px;color:var(--ink-2)}
+.card .price b{color:var(--ink);font-size:14px}
+.card:hover h3{text-decoration:underline}
+.hidden-note{margin-top:28px;border-top:1px solid var(--line);padding-top:18px;color:var(--ink-2);font-size:13px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+.hidden-note .link{font-size:13px;color:var(--ink)}
+
+/* ---------- PDP ---------- */
+.pdp{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:56px;padding-bottom:72px}
+@media (max-width:900px){.pdp{grid-template-columns:minmax(0,1fr);gap:24px}}
+.gallery{background:#c9c9c7;min-height:520px;display:grid;place-items:center;position:relative;border-radius:2px;transition:background .35s}
+.gallery .frame{width:min(62%,380px);aspect-ratio:1;border:7px solid #fff;border-radius:0 46px 0 46px;display:grid;place-items:center}
+.gallery svg{width:72%;height:auto}
+@media (max-width:900px){.gallery{min-height:340px}}
+.summary{display:grid;gap:18px;align-content:start}
+.summary .pill{justify-self:start;background:#efefef;font-size:11px;font-weight:700;padding:3px 8px;border-radius:3px}
+.summary h1{font-size:36px;line-height:1.1}
+.summary .desc{color:var(--ink-2);margin:0;font-size:13px}
+.summary ul{margin:0;padding:0;list-style:none;display:grid;gap:6px;font-size:13px}
+.summary li::before{content:"✓";margin-right:10px}
+.choose{border:1.5px dashed var(--ink);border-radius:6px;padding:20px;display:grid;place-items:center;gap:6px;font-weight:700;font-size:13px;width:100%}
+.choose:hover{background:#fafafa}
+.chosen{border:1.5px solid var(--ink);border-radius:8px;padding:12px;display:flex;align-items:center;gap:14px}
+.chosen .big{width:56px;height:56px;border-radius:6px;border:1px solid rgba(0,0,0,.1);flex:none}
+.chosen .meta{display:grid;line-height:1.3;min-width:0}
+.chosen .meta small{color:var(--ink-2);font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+.chosen .meta b{font-size:15px}
+.chosen .btn{margin-left:auto}
+.seeall{justify-self:start;display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:13px;text-decoration:underline;text-underline-offset:4px;margin-top:-6px}
+.seeall:hover span{transform:translateX(2px)}
+.seeall span{display:inline-block;transition:transform .15s}
+.chosen .from{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--brand);font-weight:600}
+.scope{display:flex;gap:8px;align-items:flex-start;font-size:12px;color:var(--ink-2);margin:-8px 0 0}
+.scope svg{flex:none;width:16px;height:16px;margin-top:1px;stroke:var(--ink-2);fill:none;stroke-width:1.8}
+.lbl{font-size:12px;font-weight:700;margin-bottom:6px}
+.sizes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.sizes button{border:1px solid var(--line);border-radius:4px;padding:10px;text-align:left;font-size:13px}
+.sizes button[aria-pressed="true"]{border:2px solid var(--ink);padding:9px}
+.qtyrow{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.stepper{display:inline-flex;border:1px solid var(--line);border-radius:4px}
+.stepper button{width:38px;height:40px;font-size:18px}
+.stepper span{width:40px;display:grid;place-items:center;font-weight:600}
+.pprice{font-family:var(--font-display);font-size:26px;font-weight:600;margin-left:auto}
+.cta{width:100%}
+
+/* ---------- picker modal ---------- */
+.modal{position:fixed;inset:0;z-index:60;background:rgba(20,20,20,.45);display:grid;place-items:center;padding:24px max(16px,env(safe-area-inset-left,0px))}
+.sheet{background:#fff;width:min(960px,100%);max-height:88vh;overflow:auto;border-radius:6px;padding:28px}
+.sheet-h{display:flex;align-items:flex-start;gap:16px}
+.sheet-h h2{font-size:24px}
+.sheet-h p{margin:4px 0 0;color:var(--ink-2);font-size:13px}
+.xbtn{margin-left:auto;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:20px;flex:none}
+.xbtn:hover{background:#eee}
+.fams{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0}
+.fams button{width:34px;height:34px;border-radius:4px;border:1px solid rgba(0,0,0,.12);position:relative}
+.fams button.all{width:auto;padding:0 12px;font-size:12px;font-weight:700;background:#fff}
+.fams button[aria-pressed="true"]{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--ink)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+.tile{display:grid;text-align:left;border:1px solid var(--line);border-radius:2px;overflow:hidden}
+.tile i{display:block;aspect-ratio:1.6}
+.tile span{font-size:11px;padding:7px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile[aria-pressed="true"]{outline:2px solid var(--ink);outline-offset:1px}
+.tile:hover span{text-decoration:underline}
+.sheet .foot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:18px;border-top:1px solid var(--line);padding-top:14px;font-size:12px;color:var(--ink-2)}
+.sheet .foot .btn{margin-left:auto}
+
+/* ---------- annotations ---------- */
+.pin{position:absolute;z-index:5;width:24px;height:24px;border-radius:50%;background:var(--pin);color:#fff;font:700 12px/24px var(--font-body);text-align:center;box-shadow:0 0 0 3px rgba(255,90,54,.25)}
+body:not(.anno) .pin, body:not(.anno) .notes{display:none}
+.notes{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:50;width:min(360px,calc(100vw - 32px));background:var(--note);color:var(--note-ink);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.18);font-size:12.5px}
+.notes header{display:flex;align-items:center;gap:8px;padding:10px 14px;font-family:var(--font-display);font-weight:600;font-size:14px;cursor:pointer}
+.notes header span{margin-left:auto;font-family:var(--font-body);font-size:12px}
+.notes ol{margin:0;padding:0 14px 14px;list-style:none;display:grid;gap:8px;max-height:46vh;overflow:auto}
+.notes li{display:grid;grid-template-columns:22px 1fr;gap:8px}
+.notes li > b{width:20px;height:20px;border-radius:50%;background:var(--pin);color:#fff;display:grid;place-items:center;font-size:11px}
+.notes.min ol{display:none}
+.notes .warn{background:rgba(255,255,255,.55);border-radius:6px;padding:8px 10px}
+
+.toast{position:fixed;left:50%;top:76px;transform:translateX(-50%);z-index:70;background:var(--ink);color:#fff;border-radius:8px;padding:12px 16px;font-size:13px;max-width:min(560px,calc(100vw - 32px));box-shadow:0 8px 24px rgba(0,0,0,.25);display:flex;gap:10px;align-items:center}
+.toast .sw{border-color:rgba(255,255,255,.4)}
+.toast.proto-t{background:var(--note);color:var(--note-ink)}
+
+.foot-note{border-top:1px solid var(--line);color:var(--ink-2);font-size:12px}
+.foot-note .wrap{padding-block:18px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body class="anno">
+
+<div class="proto" role="region" aria-label="Prototype controls">
+  <div class="wrap">
+    <div><span class="tag">Concept prototype</span><br><strong>PLP colour filter, kept on the PLP</strong></div>
+    <div class="seg" role="group" aria-label="Behaviour">
+      <button id="mode-new" data-action="mode" data-mode="new" aria-pressed="true">Proposed</button>
+      <button id="mode-old" class="bad" data-action="mode" data-mode="old" aria-pressed="false">Current (live site)</button>
+    </div>
+    <div class="seg" role="group" aria-label="Annotations">
+      <button id="anno-on" data-action="anno" aria-pressed="true">Notes on</button>
+    </div>
+    <div class="inspector" id="inspector" aria-live="polite"></div>
+    <button class="pbtn" data-action="reset">Reset</button>
+  </div>
+</div>
+
+<div class="topstrip"><div class="wrap">AkzoNobel</div></div>
+<header class="site-h">
+  <div class="wrap">
+    <div class="logo" data-action="go-plp">Flexa<i></i></div>
+    <nav class="nav" aria-label="Main menu"><span>Choose your colour</span><span>Find your product</span><span>Get inspired</span><span>Help &amp; advice</span><span>Sustainability</span><span>Contact us</span></nav>
+    <div class="icons">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+      <svg viewBox="0 0 24 24"><path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0113 0C18.5 14.8 12 21 12 21z"/><circle cx="12" cy="10" r="2.3"/></svg>
+      <svg viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0112 7.6 4.3 4.3 0 0119.5 10c0 5.4-7.5 10-7.5 10z"/></svg>
+      <span class="bag"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8V6a3 3 0 016 0v2"/></svg><em id="bagcount" hidden>0</em></span>
+    </div>
+  </div>
+</header>
+
+<main id="view" class="wrap"></main>
+
+<div class="foot-note"><div class="wrap">Prototype for discussion. Product names follow flexa.nl; prices, colour names and colour availability are illustrative. Responds to the “WEB 2.0 color product journey setup” feedback (Case A, Case B, Implications).</div></div>
+
+<div id="modal-root"></div>
+<div id="toast-root"></div>
+<aside class="notes" id="notes" aria-label="Prototype notes"></aside>
+
+<script>
+/* ================= data ================= */
+const FAMS=[
+  {id:'all',name:'All'},
+  {id:'wit',name:'White',hex:'#efece3'},
+  {id:'rood',name:'Red',hex:'#c9473c'},
+  {id:'oranje',name:'Orange',hex:'#e38a35'},
+  {id:'geel',name:'Yellow',hex:'#ecc94b'},
+  {id:'groen',name:'Green',hex:'#6f9a5b'},
+  {id:'blauw',name:'Blue',hex:'#4f7ea6'},
+  {id:'paars',name:'Purple',hex:'#7c5a8e'},
+  {id:'grijs',name:'Grey',hex:'#8f9296'},
+  {id:'neutraal',name:'Neutral',hex:'#c2ad8c'}
+];
+const COLOURS=[
+  {id:'wit',name:'White (RAL 9010)',hex:'#f5f3ec',fam:'wit',ready:true},
+  {id:'gebroken-wit',name:'Off-white',hex:'#efeadf',fam:'wit',ready:true},
+  {id:'wit-limoen',name:'Lime White – Mixed Colours',hex:'#f3eedf',fam:'wit'},
+  {id:'fresh-linen',name:'Fresh Linen',hex:'#ece6d8',fam:'wit'},
+  {id:'morning-snow',name:'Morning Snow',hex:'#f0efe9',fam:'wit'},
+  {id:'sandy-beach',name:'Sandy Beach',hex:'#d8c6aa',fam:'neutraal'},
+  {id:'lively-linen',name:'Lively Linen',hex:'#e2d7c2',fam:'neutraal'},
+  {id:'urban-taupe',name:'Urban Taupe',hex:'#a5958a',fam:'neutraal'},
+  {id:'subtle-stone',name:'Subtle Stone',hex:'#bcb5a6',fam:'grijs'},
+  {id:'elegant-mist',name:'Elegant Mist',hex:'#c8cbc7',fam:'grijs'},
+  {id:'slate-shadow',name:'Slate Shadow',hex:'#62686d',fam:'grijs',dark:true},
+  {id:'early-dew',name:'Early Dew',hex:'#b8c6ad',fam:'groen'},
+  {id:'sage-leaf',name:'Sage Leaf',hex:'#9faa8a',fam:'groen'},
+  {id:'forest-calm',name:'Forest Calm',hex:'#55694f',fam:'groen',dark:true},
+  {id:'calm-sky',name:'Calm Sky',hex:'#adc1d0',fam:'blauw'},
+  {id:'denim-drift',name:'Denim Drift',hex:'#5b7286',fam:'blauw',dark:true},
+  {id:'deep-ocean',name:'Deep Ocean',hex:'#2e4555',fam:'blauw',dark:true},
+  {id:'mild-plum',name:'Mild Plum',hex:'#8d6e7d',fam:'paars',dark:true},
+  {id:'lavender-haze',name:'Lavender Haze',hex:'#bcafc6',fam:'paars'},
+  {id:'terra-rosa',name:'Terra Rosa',hex:'#b5665a',fam:'rood',dark:true},
+  {id:'blush-pink',name:'Blush Pink',hex:'#e2beb2',fam:'rood'},
+  {id:'ochre-glow',name:'Ochre Glow',hex:'#c88a3f',fam:'oranje'},
+  {id:'apricot',name:'Soft Apricot',hex:'#eac3a0',fam:'oranje'},
+  {id:'butter',name:'Butter Cream',hex:'#ead8a2',fam:'geel'},
+  {id:'mustard',name:'Mustard Field',hex:'#c9a43c',fam:'geel'}
+];
+
+/* av: 'all' = mixed in every colour, 'white' = ready-made white only, 'light' = not in dark colours; rw = also sold ready-made in white */
+const PRODUCTS=[
+  {slug:'creations-muurverf-extra-mat',name:'Creations Muurverf Extra Mat',short:'Creations',label:'#3a2a6e',stripe:'#e3b23c',av:'all',badge:'Recommended',price:10.49,b:['Long-lasting colour','Deep, intense colour','Excellent washability'],desc:'High colour intensity, superior colour retention, superior coverage, excellent washability.'},
+  {slug:'easycare-muren',name:'Easycare Muren',short:'Easycare',label:'#0f6fb5',stripe:'#7fc3ea',av:'all',rw:true,price:29.99,b:['Repels stains','10x more scrub-resistant*','Extremely easy to clean'],desc:'Stain-repellent wall paint for busy rooms.'},
+  {slug:'easycare-keuken',name:'Easycare Keuken',short:'Easycare',label:'#0f6fb5',stripe:'#9bd27a',av:'all',price:29.99,b:['Resists grease and splashes','Repels stains','10x more scrub-resistant'],desc:'Wall paint that repels grease and splashes in the kitchen.'},
+  {slug:'strak-op-de-muur',name:'Strak op de Muur Binnen Mat',short:'Strak',label:'#1e2a4a',stripe:'#d9d9d9',av:'all',rw:true,price:36.99,b:['Smooth finish','Less paint needed','Anti-spatter formula'],desc:'For a smooth, even finish with fewer coats.'},
+  {slug:'powerdekk-muren-plafonds',name:'Powerdekk Muren & Plafonds',short:'Powerdekk',label:'#1a1a1a',stripe:'#2f86d1',av:'white',price:44.49,b:['Walls & ceilings','Quick-drying'],desc:'Ready-made white wall and ceiling paint.'},
+  {slug:'powerdekk-clean',name:'Powerdekk Clean',short:'Powerdekk',label:'#1a1a1a',stripe:'#e0433a',av:'white',price:140.49,b:['Stays matt after cleaning','Covers in 1 coat'],desc:'Ready-made white, extra washable.'},
+  {slug:'pure-extra-mat-wit',name:'Pure by FlexaColorLab Muurverf Extra Mat Wit',short:'Pure',label:'#111111',stripe:'#f2f2f2',av:'white',price:62.99,b:['Beautiful matt','Optimal coverage','Scrubbable and washable'],desc:'Deep matt white wall paint from the Pure range.'},
+  {slug:'pure-extra-mat',name:'Pure by FlexaColorLab Muurverf Extra Mat',short:'Pure',label:'#111111',stripe:'#bfa878',av:'all',price:62.99,b:['Beautiful matt','Optimal coverage','Washable with colour retention'],desc:'Deep matt wall paint in Pure colours.'},
+  {slug:'easycare-badkamer',name:'Easycare Badkamer',short:'Easycare',label:'#0f6fb5',stripe:'#5fd0c8',av:'light',price:32.99,b:['Moisture and mould resistant','Washable'],desc:'Wall paint for humid rooms. Not available in dark colours.'},
+  {slug:'pure-zijdemat',name:'Pure by FlexaColorLab Muurverf Zijdemat',short:'Pure',label:'#111111',stripe:'#9a8bb4',av:'all',price:62.99,b:['Satin finish','Optimal coverage'],desc:'Satin wall paint in Pure colours.'},
+  {slug:'creations-zijdemat',name:'Creations Muurverf Zijdemat',short:'Creations',label:'#3a2a6e',stripe:'#d86a8f',av:'all',price:10.49,b:['Long-lasting colour','Satin finish'],desc:'Satin wall paint with superior colour retention.'}
+];
+const SIZES=[['250ML','250 ml',1],['1L','1 L',2.6],['2.5L','2.5 L',5.4],['5L','5 L',9.2]];
+
+/* ================= state ================= */
+const fresh=()=>({mode:'new',plpColour:null,pdp:{},lastPdpPick:null,lastPdpProduct:null,toastShownFor:null,openAcc:{},bag:0,notesMin:matchMedia('(max-width:640px)').matches});
+let S=fresh();
+
+const $=s=>document.querySelector(s);
+const col=id=>COLOURS.find(c=>c.id===id)||null;
+const prod=slug=>PRODUCTS.find(p=>p.slug===slug);
+/* ready-made whites only match products sold ready-made in white; tinted colours match tintable products */
+const avail=(p,c)=>c.ready?(p.av==='white'||!!p.rw):(p.av==='all'||(p.av==='light'&&!c.dark));
+const euro=n=>'€'+n.toFixed(2);
+const lum=hex=>{const n=parseInt(hex.slice(1),16),r=n>>16&255,g=n>>8&255,b=n&255;return (0.299*r+0.587*g+0.114*b)/255};
+const inkOn=hex=>lum(hex)>.55?'#1c1c1c':'#ffffff';
+const esc=s=>String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+const sw=(hex,sz=16)=>`<span class="sw" style="width:${sz}px;height:${sz}px;background:${hex}"></span>`;
+const pin=(n,style)=>`<span class="pin" style="${style}" aria-hidden="true">${n}</span>`;
+const heart='<svg class="heart" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0112 7.6 4.3 4.3 0 0119.5 10c0 5.4-7.5 10-7.5 10z"/></svg>';
+
+/* paint tin illustration */
+function tin(p,paint,w=200){
+  const fill=paint||'#ffffff', gid='g'+p.slug;
+  return `<svg class="tin" viewBox="0 0 200 190" width="${w}" role="img" aria-label="${esc(p.name)}">
+    <defs><linearGradient id="${gid}" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".18"/><stop offset=".35" stop-color="#fff" stop-opacity=".25"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient></defs>
+    <path d="M44 40 Q100 -6 156 40" fill="none" stroke="#9aa0a6" stroke-width="4"/>
+    <rect x="22" y="44" width="156" height="128" rx="10" fill="#cfd3d6"/>
+    <rect x="22" y="44" width="156" height="128" rx="10" fill="url(#${gid})"/>
+    <ellipse cx="100" cy="44" rx="78" ry="12" fill="#e6e8ea" stroke="#aeb3b8"/>
+    <rect x="22" y="62" width="156" height="94" fill="${p.label}"/>
+    <rect x="22" y="62" width="156" height="6" fill="${p.stripe}"/>
+    <text x="40" y="92" fill="#fff" font-family="Outfit,Arial" font-weight="700" font-size="19">Flexa</text>
+    <text x="40" y="112" fill="#fff" font-family="Outfit,Arial" font-weight="500" font-size="13" opacity=".9">${esc(p.short)}</text>
+    <rect x="40" y="122" width="74" height="24" rx="3" fill="${fill}" stroke="rgba(255,255,255,.6)"/>
+    ${paint?'':'<text x="46" y="138" fill="#777" font-family="Arial" font-size="9">WHITE / BASE</text>'}
+    <rect x="22" y="156" width="156" height="16" fill="#000" opacity=".06"/>
+  </svg>`;
+}
+
+/* ================= notes ================= */
+function notesFor(view){
+  if(S.mode==='old'){
+    return {title:'Current behaviour (from the deck)',items:[
+      ['!','<b>Case B:</b> pick a colour on any PDP and go back. That colour silently becomes a PLP filter and the list shrinks (slides 4–5).'],
+      ['!','<b>Case A:</b> open a ready-made product (e.g. Powerdekk). Its white is applied to the PLP and only white products remain (slides 2–3).'],
+      ['!','The colour card only offers “Change colour”. There is no way to remove it. Switch to <b>Proposed</b> to compare.']
+    ]};
+  }
+  if(view==='plp') return {title:'PLP: how the colour filter works',items:[
+    ['1','<b>Builds on the existing colour card.</b> Same card, same place next to the heading, filled with the colour. It now adds <i>Remove colour</i> beside <i>Change colour</i> and says how many products are shown. With no colour set, it shows a dashed “Filter by colour” box in the same style as the PDP.'],
+    ['2','<b>The full palette stays in the picker.</b> There are too many colours and families for the filter rail, so “Choose a colour” opens the existing colour picker. A PDP never sets this filter.'],
+    ['3','<b>Also removable as a filter tag.</b> The active colour appears as a tag with an ×, like every other filter. “Clear all filters” clears it too.'],
+    ['4','<b>Preview, don’t trap.</b> Filtered cards show the colour on the pack, and a link under the results shows all products again.'],
+    ['→','Try it: pick a different colour on a PDP, then go back. The PLP filter stays as it was.']
+  ]};
+  return {title:'PDP: colour choice stays on the PDP',items:[
+    ['5','<b>Scoped to this product.</b> Choosing or changing a colour here sets the colour for this tin and basket line only. Going back leaves the PLP untouched.'],
+    ['6','<b>PLP → PDP, one way.</b> If the PLP is filtered, the PDP opens with that colour selected. The shopper can change it here, but that change never goes back to the PLP. With no filter, the PDP opens with no colour.'],
+    ['7','<b>Back means back.</b> “Products” returns to the PLP exactly as it was left: same filters, same count.'],
+    ['8','<b>Filter only when asked.</b> “See all products available in …” is the one way a PDP colour reaches the PLP: the shopper clicks it on purpose, and the colour card offers Remove colour straight away.']
+  ]};
+}
+function renderNotes(view){
+  const n=notesFor(view);
+  $('#notes').className='notes'+(S.notesMin?' min':'');
+  $('#notes').innerHTML=`<header data-action="notes-min">${esc(n.title)}<span>${S.notesMin?'Show':'Hide'}</span></header>
+    <ol>${n.items.map(([k,t])=>`<li${k==='!'?' class="warn"':''}><b>${k}</b><div>${t}</div></li>`).join('')}</ol>`;
+}
+
+/* ================= inspector ================= */
+function renderInspector(){
+  const f=col(S.plpColour), l=col(S.lastPdpPick);
+  const leak=S.mode==='old';
+  const dot=c=>`<span class="dot" style="background:${c.hex}"></span>`;
+  $('#inspector').innerHTML=`
+    <span>PLP filter: <b>${f?dot(f)+esc(f.name):'none'}</b></span>
+    <span>Last PDP pick: <b>${l?dot(l)+esc(l.name):'—'}</b></span>
+    ${l?`<span style="color:${leak?'#f6b8a8':'#9be3b8'}">${leak?'⚠ copied to PLP':(S.linkApplied&&S.linkApplied===S.plpColour?'✓ applied by shopper via link':'✓ not copied to PLP')}</span>`:''}`;
+  const bc=$('#bagcount'); bc.hidden=!S.bag; bc.textContent=S.bag;
+}
+
+/* ================= PLP ================= */
+function colourCard(c,shown){
+  const isNew=S.mode==='new';
+  if(!c){
+    if(!isNew) return '<div></div>';
+    return `<div class="rel plp-choose-wrap">${pin(1,'left:-12px;top:-12px')}
+      <button class="choose plp-choose" data-action="open-picker" data-ctx="plp">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+        Filter by colour
+        <span class="sub">Show only the products available in your colour</span>
+      </button>
+    </div>`;
+  }
+  const ink=inkOn(c.hex);
+  if(!isNew){
+    return `<div class="ccard rel" style="--cc:${c.hex};--cc-ink:${ink}" role="region" aria-label="Selected colour">${heart}
+      <h2>${esc(c.name)}</h2>
+      <div class="acts"><button class="link" data-action="open-picker" data-ctx="plp">Change colour</button></div>
+    </div>`;
+  }
+  return `<div class="ccard rel" style="--cc:${c.hex};--cc-ink:${ink}" role="region" aria-label="Selected colour">${pin(1,'left:-12px;top:-12px')}${heart}
+      <small>Filtering by colour</small>
+      <h2>${esc(c.name)}</h2>
+      <p>${shown} of ${PRODUCTS.length} products are available in this colour.</p>
+      <div class="acts">
+        <button class="link rel" data-action="open-picker" data-ctx="plp">${pin(2,'left:-32px;top:-2px')}Change colour</button>
+        <button class="rm" data-action="clear-colour" aria-label="Remove colour filter ${esc(c.name)}"><span>✕</span>Remove colour</button>
+      </div>
+    </div>`;
+}
+
+function renderPLP(){
+  const c=col(S.plpColour), isNew=S.mode==='new';
+  const list=PRODUCTS.filter(p=>!c||avail(p,c));
+  const hidden=PRODUCTS.length-list.length;
+  const filters=[['positie','Position'],['type','Product type'],['ruimte','Room'],['ondergrond','Surface'],['afwerking','Finish'],['merken','Brands']];
+  const chev='<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>';
+
+  const chips = `
+    <span class="chip">Interior wall paint <button aria-label="Remove filter Interior wall paint" title="Demo: this filter stays">✕</button></span>
+    ${c?(isNew
+      ?`<span class="chip colour rel">${pin(3,'left:-12px;top:-14px')}${sw(c.hex,14)}Colour: ${esc(c.name)} <button data-action="clear-colour" aria-label="Remove colour filter ${esc(c.name)}" title="Remove colour">✕</button></span>
+        <button class="link" data-action="clear-all">Clear all filters</button>`
+      :''):''}
+    <span class="total">${list.length} Products</span>`;
+
+  const cards = list.map((p,i)=>`
+    <button class="card ${i===0?'rel':''}" data-action="go-pdp" data-slug="${p.slug}">
+      <div class="img">
+        ${p.badge?`<span class="badge">${p.badge}</span>`:''}
+        ${heart}
+        ${tin(p,c?c.hex:null)}
+        ${c?`<span class="inclr">${sw(c.hex,14)}In ${esc(c.name)}</span>`:''}
+      </div>
+      ${i===0&&isNew&&c?pin(4,'left:-10px;top:-10px'):''}
+      <h3>${esc(p.name)}</h3>
+      <ul>${p.b.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+      <div class="price">From <b>${euro(p.price)}</b></div>
+    </button>`).join('');
+
+  $('#view').innerHTML=`
+    <div class="back" data-action="noop">‹ Back to home</div>
+    <div class="plp-head">
+      <div><h1>Find the right product</h1><p class="lede">View the products and refine your search with the filters.</p></div>
+      ${colourCard(c,list.length)}
+    </div>
+    <div class="plp">
+      <aside aria-label="Product filters">
+        <div class="filters-head"><h2>Filters</h2><button class="link" data-action="clear-all">Clear all filters</button></div>
+        ${filters.map(([k,t])=>`<section class="acc ${S.openAcc[k]?'open':''}"><button class="acc-h" data-action="acc" data-acc="${k}" aria-expanded="${!!S.openAcc[k]}">${t}${chev}</button><div class="acc-b"><p class="muted">Not built out in this prototype.</p></div></section>`).join('')}
+      </aside>
+      <section aria-label="Products">
+        <div class="activebar">${chips}</div>
+        <div class="grid">${cards}</div>
+        ${c&&hidden&&isNew?`<div class="hidden-note">${sw(c.hex,14)} ${hidden} ${hidden===1?'product is':'products are'} not available in ${esc(c.name)} and ${hidden===1?'is':'are'} hidden. <button class="link" data-action="clear-colour">Show all ${PRODUCTS.length} products</button></div>`:''}
+      </section>
+    </div>`;
+  renderNotes('plp'); renderInspector();
+
+  // prototype toast: PDP pick did not change the PLP filter
+  if(isNew && S.lastPdpPick && S.toastShownFor!==S.lastPdpPick+S.lastPdpProduct && S.lastPdpPick!==S.plpColour && document.body.classList.contains('anno')){
+    S.toastShownFor=S.lastPdpPick+S.lastPdpProduct;
+    const l=col(S.lastPdpPick);
+    toast(`${sw(l.hex,16)}<span>You picked <b>${esc(l.name)}</b> on the PDP. The PLP filter is unchanged (${c?esc(c.name):'no colour filter'}).</span>`,true);
+  }
+}
+
+/* ================= PDP ================= */
+function renderPDP(slug){
+  const p=prod(slug); if(!p){go('plp');return}
+  const isNew=S.mode==='new';
+  const st=S.pdp[slug]||(S.pdp[slug]={colour:null,size:'250ML',qty:1});
+  const c=col(st.colour);
+  const size=SIZES.find(s=>s[0]===st.size)||SIZES[0];
+  const price=p.price*size[2]*st.qty;
+  const scopeIcon='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>';
+  const availTxt=p.av==='white'?'Ready-made, available in white only.':p.av==='light'?'Available in light and mid tones.':'Mixed to your colour in store or online.';
+
+  $('#view').innerHTML=`
+    <div class="back rel" data-action="go-plp" role="link" tabindex="0">${isNew?pin(7,'left:84px;top:15px'):''}‹ Products</div>
+    <div class="pdp">
+      <div class="gallery" style="${c?`background:${c.hex}`:''}" aria-label="Product images">
+        <div class="frame">${tin(p,c?c.hex:null,320)}</div>
+      </div>
+      <div class="summary" aria-label="Product summary">
+        ${p.badge?`<span class="pill">${p.badge}</span>`:''}
+        <h1>${esc(p.name)}</h1>
+        <p class="desc">${esc(p.desc)}</p>
+        <ul>${p.b.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+        <div class="rel">
+          ${isNew&&c?pin(5,'right:-12px;top:-12px'):''}${isNew&&c&&st.fromPlp?pin(6,'left:-12px;top:-12px'):''}
+          ${c?`<div class="chosen"><span class="big" style="background:${c.hex}"></span>
+                <div class="meta"><small>Selected colour</small><b>${esc(c.name)}</b></div>
+                <button class="btn btn-outline sm" data-action="open-picker" data-ctx="pdp">Change</button></div>`
+             :`${isNew?pin(6,'left:-12px;top:-12px'):''}<button class="choose" data-action="open-picker" data-ctx="pdp"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Choose a colour</button>`}
+        </div>
+        ${isNew&&c&&S.plpColour!==c.id?`<button class="seeall rel" data-action="see-all" data-id="${c.id}">${pin(8,'left:-32px;top:-2px')}${sw(c.hex,14)}See all products available in ${esc(c.name)} <span aria-hidden="true">→</span></button>`:''}
+        <p class="muted" style="margin-top:-8px">${availTxt}</p>
+        <div><div class="lbl">Size</div>
+          <div class="sizes">${SIZES.map(s=>`<button data-action="size" data-size="${s[0]}" aria-pressed="${s[0]===st.size}">${s[1]}</button>`).join('')}</div></div>
+        <button class="btn btn-outline">Paint calculator</button>
+        <div><div class="lbl">Quantity</div>
+          <div class="qtyrow"><div class="stepper"><button data-action="qty" data-d="-1" aria-label="Fewer">−</button><span>${st.qty}</span><button data-action="qty" data-d="1" aria-label="More">+</button></div>
+          <span class="pprice">${euro(price)}</span></div></div>
+        <button class="btn btn-dark cta" data-action="add">${c?'Add to basket':'Choose a colour first'}</button>
+      </div>
+    </div>`;
+  renderNotes('pdp'); renderInspector();
+}
+
+/* ================= picker ================= */
+let pickerFam='all';
+function openPicker(ctx){
+  const p=ctx==='pdp'?prod(curSlug()):null;
+  const current=ctx==='pdp'?S.pdp[p.slug].colour:S.plpColour;
+  const pool=COLOURS.filter(c=>!p||avail(p,c));
+  const render=()=>{
+    const shown=pool.filter(c=>pickerFam==='all'||c.fam===pickerFam);
+    $('#modal-root').innerHTML=`<div class="modal" data-action="close-modal">
+      <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pk-h" data-stop>
+        <div class="sheet-h"><div>
+          <h2 id="pk-h">${ctx==='plp'?'Filter by colour':'Choose a colour'}</h2>
+          <p>${ctx==='plp'?'We’ll only show products available in this colour. You can remove the filter at any time.':`For ${esc(p.name)}. ${S.mode==='new'?'This choice won’t change your product overview.':''}`}</p>
+        </div><button class="xbtn" data-action="close-modal" aria-label="Close">✕</button></div>
+        <div class="fams" role="group" aria-label="Colour family">
+          ${FAMS.filter(f=>f.id==='all'||pool.some(c=>c.fam===f.id)).map(f=>f.id==='all'
+            ?`<button class="all" data-action="fam" data-fam="all" aria-pressed="${pickerFam==='all'}">All</button>`
+            :`<button style="background:${f.hex}" data-action="fam" data-fam="${f.id}" aria-pressed="${pickerFam===f.id}" title="${f.name}" aria-label="${f.name}"></button>`).join('')}
+        </div>
+        <div class="tiles">${shown.map(c=>`<button class="tile" data-action="pick" data-ctx="${ctx}" data-id="${c.id}" aria-pressed="${current===c.id}"><i style="background:${c.hex}"></i><span>${esc(c.name)}</span></button>`).join('')||'<p class="muted">No colours in this family for this product.</p>'}</div>
+        <div class="foot">${ctx==='plp'
+          ?`<span>${PRODUCTS.length} products without a colour filter.</span>${S.plpColour&&S.mode==='new'?'<button class="btn btn-outline sm" data-action="clear-colour">✕ Remove colour filter</button>':''}`
+          :`<span>${pool.length} colours available for this product.</span>`}</div>
+      </div></div>`;
+  };
+  openPicker.render=render; render();
+}
+function closeModal(){ $('#modal-root').innerHTML=''; pickerFam='all'; }
+
+/* ================= toast ================= */
+let tt;
+function toast(html,proto){
+  clearTimeout(tt);
+  $('#toast-root').innerHTML=`<div class="toast${proto?' proto-t':''}" role="status">${html}</div>`;
+  tt=setTimeout(()=>$('#toast-root').innerHTML='',proto?5200:3200);
+}
+
+/* ================= routing ================= */
+const curSlug=()=>location.hash.startsWith('#pdp-')?location.hash.slice(5):null;
+function go(view,slug){ location.hash = view==='pdp'?'#pdp-'+slug:'#plp'; }
+function route(){
+  const slug=curSlug();
+  closeModal();
+  if(slug){ renderPDP(slug); } else { renderPLP(); }
+  window.scrollTo(0,0);
+}
+window.addEventListener('hashchange',route);
+
+/* ================= actions ================= */
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-action]'); if(!el) return;
+  if(el.dataset.action==='close-modal' && e.target.closest('[data-stop]') && !e.target.closest('.xbtn')) return;
+  const a=el.dataset.action, d=el.dataset;
+  switch(a){
+    case 'mode': S.mode=d.mode; $('#mode-new').setAttribute('aria-pressed',S.mode==='new'); $('#mode-old').setAttribute('aria-pressed',S.mode==='old'); S.plpColour=null; S.pdp={}; S.lastPdpPick=null; S.linkApplied=null; route(); break;
+    case 'anno': { const on=document.body.classList.toggle('anno'); el.setAttribute('aria-pressed',on); el.textContent=on?'Notes on':'Notes off'; break; }
+    case 'notes-min': S.notesMin=!S.notesMin; renderNotes(curSlug()?'pdp':'plp'); break;
+    case 'reset': { const m=S.mode; S=fresh(); S.mode=m; go('plp'); route(); break; }
+    case 'acc': S.openAcc[d.acc]=!S.openAcc[d.acc]; renderPLP(); break;
+    case 'clear-colour': S.plpColour=null; closeModal(); if(!curSlug()) renderPLP(); toast('Colour filter removed. All products are shown again.'); break;
+    case 'clear-all': S.plpColour=null; renderPLP(); break;
+    case 'open-picker': openPicker(d.ctx); break;
+    case 'close-modal': closeModal(); break;
+    case 'fam': pickerFam=d.fam; openPicker.render(); break;
+    case 'pick': {
+      if(d.ctx==='plp'){ S.plpColour=d.id; closeModal(); renderPLP(); }
+      else{
+        const slug=curSlug(); S.pdp[slug].colour=d.id; S.pdp[slug].fromPlp=false;
+        S.lastPdpPick=d.id; S.lastPdpProduct=slug;
+        if(S.mode==='old') S.plpColour=d.id;           // live-site behaviour: PDP pick leaks into PLP
+        closeModal(); renderPDP(slug);
+      }
+      break;
+    }
+    case 'go-pdp': {
+      const p=prod(d.slug);
+      const st=S.pdp[p.slug]||(S.pdp[p.slug]={colour:null,size:'250ML',qty:1});
+      const f=col(S.plpColour);
+      if(f && avail(p,f)){ st.colour=f.id; st.fromPlp=true; }              // PLP colour carries over to the PDP (one-way)
+      if(S.mode==='old' && p.av==='white'){                                  // live-site Case A: ready-made white leaks too
+        st.colour='wit'; S.plpColour='wit'; S.lastPdpPick='wit'; S.lastPdpProduct=p.slug;
+      }
+      go('pdp',p.slug); break;
+    }
+    case 'go-plp': go('plp'); break;
+    case 'see-all': { S.plpColour=d.id; S.linkApplied=d.id; go('plp'); const k=col(d.id); setTimeout(()=>toast(`${sw(k.hex,16)}<span>Showing products available in ${esc(k.name)}. Use <b>Remove colour</b> to see all products.</span>`),50); break; }
+    case 'size': S.pdp[curSlug()].size=d.size; renderPDP(curSlug()); break;
+    case 'qty': { const st=S.pdp[curSlug()]; st.qty=Math.max(1,st.qty+(+d.d)); renderPDP(curSlug()); break; }
+    case 'add': {
+      const slug=curSlug(), st=S.pdp[slug], p=prod(slug);
+      if(!st.colour){ openPicker('pdp'); break; }
+      S.bag+=st.qty; renderInspector();
+      const c=col(st.colour), sz=SIZES.find(s=>s[0]===st.size)[1];
+      toast(`${sw(c.hex,16)}<span>Added: ${esc(p.name)} · ${esc(c.name)} · ${sz}</span>`);
+      break;
+    }
+  }
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape') closeModal();
+  if(e.key==='Enter' && e.target.matches('[role="link"][data-action]')) e.target.click();
+});
+
+route();
+</script>
+</body>
+</html>
