@@ -2,7 +2,9 @@
 
 A clickable concept prototype showing how the colour filter on the product listing page (PLP) should behave, based on the Flexa (NL) PLP and PDP. It responds to the "WEB 2.0 color product journey setup" feedback (Case A, Case B, Implications).
 
-Open `flexa-colour-filter-prototype.html` in a browser. No build step.
+**Live prototype:** https://mikec78uk.github.io/Dulux-PLP-PDP-Colour/
+
+Or open `index.html` locally in a browser. No build step.
 
 ## What it shows
 
